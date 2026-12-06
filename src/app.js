@@ -18,12 +18,19 @@ const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 
+const defaultProdOrigins = [
+  'https://glam-admin-drab.vercel.app',
+  'https://glam-frontend-eta.vercel.app',
+];
+
 app.use(helmet());
 app.use(
   cors({
     origin(origin, cb) {
       // Allow same-origin tools (curl/Postman have no Origin) and whitelisted browser origins
-      if (!origin || env.clientUrls.includes(origin)) return cb(null, true);
+      if (!origin || env.clientUrls.includes(origin) || defaultProdOrigins.includes(origin)) {
+        return cb(null, true);
+      }
       return cb(ApiError.forbidden('Not allowed by CORS'));
     },
     credentials: true,
@@ -39,6 +46,7 @@ app.use(mongoSanitize());
 if (!env.isProd) app.use(morgan('dev'));
 else app.use(morgan('combined'));
 
+app.get('/', (_req, res) => res.json({ success: true, message: 'GSE API' }));
 app.use('/api', globalLimiter, routes);
 
 app.use(notFound);
